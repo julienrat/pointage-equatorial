@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Pointage expert</title>
+<meta name="claude:search" content="Outil de mise en station d'une monture équatoriale avec un téléphone Android. Il guide en cinq étapes, une action par écran : lieu, trépied à niveau, hauteur de l'axe, direction du nord, Polaire dans le viseur polaire. Grandes flèches rouges sur noir pour la nuit. Autres noms : alignement polaire, niveau à bulle, inclinomètre, polar scope.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:dark;--ink:#ff5142;--dim:#dc4033;--line:#6b1610;--pan:#1c0403;--on:#e0321f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:19px/1.4 "Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,Arial,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header,main,footer{padding-inline:16px}
+header{padding-top:12px}
+#bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:560px;margin:auto}
+#bar button{min-height:44px;padding:0;border:0;background:none}
+#bar button::before{content:"";display:block;height:8px;border-radius:4px;background:var(--line)}
+#bar button.ok::before{background:var(--on)}
+main{overflow-y:auto;padding-bottom:16px}
+section,footer>div{max-width:560px;margin:auto}
+[hidden]{display:none!important}
+h1{font-size:34px;line-height:1.05;margin:0 0 8px}
+p{margin:0 0 12px}.dim{color:var(--dim)}
+svg{display:block;width:min(100%,40vh,360px);min-width:200px;margin:8px auto;overflow:visible}
+svg text{fill:var(--dim);font-size:15px;text-anchor:middle}
+button,select,input,summary{font:inherit;color:var(--ink)}
+button,select,input{min-height:60px;width:100%;border-radius:10px;border:2px solid var(--line);background:var(--pan);padding:8px 14px;font-size:21px}
+button{font-weight:700;cursor:pointer}
+button.go{background:var(--on);border-color:var(--on);color:#000}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+label{display:block;margin-bottom:12px}
+.say{font-size:38px;line-height:1.1;font-weight:700;text-align:center;margin:4px 0;min-height:1.1em}
+.sub{text-align:center;color:var(--dim)}
+.msg{border:2px solid var(--on);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+details{border-top:2px solid var(--line);margin-top:14px}
+summary{min-height:52px;padding:12px 0;cursor:pointer}
+details button{margin-bottom:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+footer{padding-block:10px 14px;border-top:2px solid var(--line)}
+footer>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+footer button{min-height:68px}
+input[type=range]{accent-color:var(--on);padding:0}
+#veil{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9}
+</style></head><body>
+<header><div id="bar"></div></header>
+<main>
+<div class="msg" id="warn" role="alert" hidden><p id="warnT"></p><button id="retry">Réessayer</button></div>
+
+<section id="s0">
+<h1>Où es-tu ?</h1>
+<p>À faire une seule fois, le lieu reste en mémoire.</p>
+<button class="go" id="gps" style="margin-bottom:14px">Utiliser ma position</button>
+<label for="city">Ville la plus proche<select id="city"></select></label>
+<p id="where" role="status"></p>
+<p><a href="./" style="color:inherit">Revenir au mode simple</a></p>
+<details><summary>Coordonnées et luminosité</summary>
+<div class="two">
+<label for="lat">Latitude nord<input id="lat" autocomplete="off"></label>
+<label for="lon">Longitude est<input id="lon" autocomplete="off"></label></div>
+<button id="setPos">Enregistrer</button>
+<label for="lum">Luminosité de la page<input type="range" id="lum" min="25" max="100" value="100"></label></details>
+</section>
+
+<section id="s1" hidden>
+<h1>Mets le trépied à niveau</h1>
+<p>Pose le téléphone à plat sur le trépied. Amène le point dans le cercle.</p>
+<svg viewBox="-110 -110 220 220" role="img" aria-label="Niveau à bulle">
+<circle r="100" fill="#1c0403" stroke="#6b1610" stroke-width="2"/><path d="M-100 0H100M0-100V100" stroke="#6b1610" stroke-width="1.5"/>
+<circle r="26" fill="none" stroke="#ff5142" stroke-width="4"/><circle id="bub" r="18" fill="#e0321f"/></svg>
+<div class="say" id="lvSay" role="status"></div>
+<details><summary>Plus précis : étalonner le téléphone</summary>
+<p>À faire une fois. On mesure, on tourne le téléphone d'un demi-tour, on mesure encore. Cela corrige aussi la hauteur de l'axe.</p>
+<p id="calMsg" role="status"></p>
+<button id="cal"></button><button id="calX" hidden></button></details>
+</section>
+
+<section id="s2" hidden>
+<h1>Règle la hauteur</h1>
+<p>Pose le téléphone sur le tube, le haut vers l'avant. Tourne la vis de latitude.</p>
+<svg viewBox="-110 -110 220 220" aria-hidden="true"><g id="gAlt"></g></svg>
+<div class="say" id="alSay" role="status"></div><p class="sub" id="alSub"></p>
+<details><summary>Comment placer la monture</summary>
+<p>Contrepoids en bas, tube parallèle à l'axe polaire. C'est sa position de départ habituelle.</p>
+<p>Pour un chiffre plus sûr, mesure sans toucher au téléphone :</p><button id="meas"></button></details>
+</section>
+
+<section id="s3" hidden>
+<h1>Tourne vers le nord</h1>
+<p>Laisse le téléphone sur le tube. Tourne toute la monture, sans toucher à la hauteur.</p>
+<svg viewBox="-110 -110 220 220" aria-hidden="true"><g id="gAz"></g></svg>
+<div class="say" id="azSay" role="status"></div><p class="sub" id="azSub"></p>
+</section>
+
+<section id="s4" hidden>
+<h1>Place la Polaire</h1>
+<p>Regarde dans le viseur polaire. Avec les vis de la monture, amène l'étoile Polaire sur le point.</p>
+<svg id="ret" viewBox="-120 -120 240 240" role="img" aria-label="Position de la Polaire sur le cercle du viseur polaire"></svg>
+<div class="say" id="poSay"></div><p class="sub" id="poTxt"></p>
+<details><summary>L'image de mon viseur est à l'endroit</summary>
+<p>La plupart des viseurs polaires inversent l'image. Change ce réglage seulement si le tien la redresse.</p>
+<button id="inv"></button></details>
+<p class="dim" style="margin-top:12px">Garde le 12 du réticule en haut. Le centre de la croix est le pôle céleste.</p>
+</section>
+</main>
+<footer><div><button id="back">Retour</button><button class="go" id="next">Suivant</button></div></footer>
+<div id="veil"></div>
+<script>
+// ---------- Calculs ----------
+const D=Math.PI/180;
+// World Magnetic Model 2025 (NOAA), valable 2025-2030 : [g,h,dg,dh], n=1..12, m=0..n
+const WMM=[[-29351.8,0,12,0],[-1410.8,4545.4,9.7,-21.5],[-2556.6,0,-11.6,0],[2951.1,-3133.6,-5.2,-27.7],[1649.3,-815.1,-8,-12.1],[1361,0,-1.3,0],[-2404.1,-56.6,-4.2,4],[1243.8,237.5,0.4,-0.3],[453.6,-549.5,-15.6,-4.1],[895,0,-1.6,0],[799.5,278.6,-2.4,-1.1],[55.7,-133.9,-6,4.1],[-281.1,212,5.6,1.6],[12.1,-375.6,-7,-4.4],[-233.2,0,0.6,0],[368.9,45.4,1.4,-0.5],[187.2,220.2,0,2.2],[-138.7,-122.9,0.6,0.4],[-142,43,2.2,1.7],[20.9,106.1,0.9,1.9],[64.4,0,-0.2,0],[63.8,-18.4,-0.4,0.3],[76.9,16.8,0.9,-1.6],[-115.7,48.8,1.2,-0.4],[-40.9,-59.8,-0.9,0.9],[14.9,10.9,0.3,0.7],[-60.7,72.7,0.9,0.9],[79.5,0,-0,0],[-77,-48.9,-0.1,0.6],[-8.8,-14.4,-0.1,0.5],[59.3,-1,0.5,-0.8],[15.8,23.4,-0.1,0],[2.5,-7.4,-0.8,-1],[-11.1,-25.1,-0.8,0.6],[14.2,-2.3,0.8,-0.2],[23.2,0,-0.1,0],[10.8,7.1,0.2,-0.2],[-17.5,-12.6,0,0.5],[2,11.4,0.5,-0.4],[-21.7,-9.7,-0.1,0.4],[16.9,12.7,0.3,-0.5],[15,0.7,0.2,-0.6],[-16.8,-5.2,-0,0.3],[0.9,3.9,0.2,0.2],[4.6,0,-0,0],[7.8,-24.8,-0.1,-0.3],[3,12.2,0.1,0.3],[-0.2,8.3,0.3,-0.3],[-2.5,-3.3,-0.3,0.3],[-13.1,-5.2,0,0.2],[2.4,7.2,0.3,-0.1],[8.6,-0.6,-0.1,-0.2],[-8.7,0.8,0.1,0.4],[-12.9,10,-0.1,0.1],[-1.3,0,0.1,0],[-6.4,3.3,0,0],[0.2,0,0.1,-0],[2,2.4,0.1,-0.2],[-1,5.3,-0,0.1],[-0.6,-9.1,-0.3,-0.1],[-0.9,0.4,0,0.1],[1.5,-4.2,-0.1,0],[0.9,-3.8,-0.1,-0.1],[-2.7,0.9,-0,0.2],[-3.9,-9.1,-0,-0],[2.9,0,0,0],[-1.5,0,-0,-0],[-2.5,2.9,0,0.1],[2.4,-0.6,0,-0],[-0.6,0.2,0,0.1],[-0.1,0.5,-0.1,-0],[-0.6,-0.3,0,-0],[-0.1,-1.2,-0,0.1],[1.1,-1.7,-0.1,-0],[-1,-2.9,-0.1,0],[-0.2,-1.8,-0.1,0],[2.6,-2.3,-0.1,0],[-2,0,0,0],[-0.2,-1.3,0,-0],[0.3,0.7,-0,0],[1.2,1,-0,-0.1],[-1.3,-1.4,-0,0.1],[0.6,-0,-0,-0],[0.6,0.6,0.1,-0],[0.5,-0.1,-0,-0],[-0.1,0.8,0,0],[-0.4,0.1,0,-0],[-0.2,-1,-0.1,-0],[-1.3,0.1,-0,0],[-0.7,0.2,-0.1,-0.1]];
+function declination(lat,lon,date){
+  const t=2000+(date-Date.UTC(2000,0,1,12))/31557600000-2025;
+  const a=6378.137,f=1/298.257223563,e2=f*(2-f),s=Math.sin(lat*D),c=Math.cos(lat*D),N=a/Math.sqrt(1-e2*s*s);
+  const x=N*c,z=N*(1-e2)*s,r=Math.hypot(x,z),st=x/r,ct=z/r,R=6371.2/r;
+  const P=[[1]],dP=[[0]];
+  let X=0,Y=0,Z=0,k=0;
+  for(let n=1;n<=12;n++){
+    P[n]=[];dP[n]=[];
+    for(let m=0;m<=n;m++){
+      if(m===n){const q=n===1?1:Math.sqrt((2*n-1)/(2*n));P[n][m]=q*st*P[n-1][n-1];dP[n][m]=q*(st*dP[n-1][n-1]+ct*P[n-1][n-1])}
+      else{const q=Math.sqrt(n*n-m*m),w=m<=n-2?Math.sqrt((n-1)**2-m*m):0,p=w?P[n-2][m]:0,d=w?dP[n-2][m]:0;
+        P[n][m]=((2*n-1)*ct*P[n-1][m]-w*p)/q;dP[n][m]=((2*n-1)*(ct*dP[n-1][m]-st*P[n-1][m])-w*d)/q}
+      const [g0,h0,dg,dh]=WMM[k++],g=g0+t*dg,h=h0+t*dh,cm=Math.cos(m*lon*D),sm=Math.sin(m*lon*D),q=R**(n+2);
+      X+=q*(g*cm+h*sm)*dP[n][m];Y+=q*m*(g*sm-h*cm)*P[n][m]/st;Z-=q*(n+1)*(g*cm+h*sm)*P[n][m];
+    }
+  }
+  const psi=Math.atan2(z,x)-lat*D;
+  return Math.atan2(Y,X*Math.cos(psi)-Z*Math.sin(psi))/D;
+}
+// Polaire : Hipparcos J2000 + mouvement propre + précession (IAU 1976)
+function polaris(lon,date){
+  const jd=date/86400000+2440587.5,d=jd-2451545,T=d/36525,yr=T*100;
+  const dec0=(89.26410897-11.85e-3/3600*yr)*D,ra0=(37.95456067+44.48e-3/3600/Math.cos(89.264109*D)*yr)*D,as=D/3600;
+  const ze=(2306.2181*T+.30188*T*T)*as,zz=(2306.2181*T+1.09468*T*T)*as,th=(2004.3109*T-.42665*T*T)*as;
+  const A=Math.cos(dec0)*Math.sin(ra0+ze),B=Math.cos(th)*Math.cos(dec0)*Math.cos(ra0+ze)-Math.sin(th)*Math.sin(dec0);
+  const ra=(Math.atan2(A,B)+zz)/D,dist=Math.asin(Math.hypot(A,B))/D;
+  const lst=280.46061837+360.98564736629*d+lon;
+  return{ha:mod(lst-ra),dist:dist*60};
+}
+const mod=(x,n=360)=>((x%n)+n)%n,wrap=x=>mod(x+180)-180;
+// angle d'horloge (sens horaire depuis le 12), observateur face au nord
+const clockAngle=(ha,inverted)=>mod((inverted?180:0)-ha);
+// axe long du téléphone (y) et axe x dans le repère Est/Nord/Haut
+function axes(a,b,g){a*=D;b*=D;g*=D;return{
+  e:-Math.sin(a)*Math.cos(b),n:Math.cos(a)*Math.cos(b),u:Math.sin(b),x:-Math.cos(b)*Math.sin(g),z:Math.cos(b)*Math.cos(g)}}
+function parseCoord(s){
+  s=String(s).trim().toUpperCase().replace(/,/g,'.').replace(/−/g,'-');
+  const m=s.match(/^([NSEWO+-]?)\s*(\d+(?:\.\d+)?)\s*°?\s*(?:(\d+(?:\.\d+)?)\s*['’′]?\s*)?(?:(\d+(?:\.\d+)?)\s*["”″]?\s*)?([NSEWO]?)$/);
+  if(!m)return NaN;
+  const v=+m[2]+(+m[3]||0)/60+(+m[4]||0)/3600;
+  return /[SWO-]/.test(m[1]+m[5])&&(m[1]+m[5])?-v:v;
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),inFrame=!!window.claude||window.top!==window;
+const fr=(x,d=1)=>(Math.abs(x)<.5*10**-d?0:x).toFixed(d).replace('.',',').replace('-','−');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('pointage.'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('pointage.'+k,JSON.stringify(v))}catch{}};
+const CITIES=[['Ajaccio',41.92,8.74],['Amiens',49.89,2.30],['Besançon',47.24,6.02],['Bordeaux',44.84,-.58],['Brest',48.39,-4.49],['Bruxelles',50.85,4.35],['Clermont-Ferrand',45.78,3.08],['Dijon',47.32,5.04],['Genève',46.20,6.14],['Grenoble',45.19,5.72],['La Rochelle',46.16,-1.15],['Lille',50.63,3.06],['Limoges',45.83,1.26],['Lyon',45.76,4.84],['Marseille',43.30,5.37],['Montpellier',43.61,3.88],['Nancy',48.69,6.18],['Nantes',47.22,-1.55],['Nice',43.70,7.27],['Orléans',47.90,1.91],['Paris',48.86,2.35],['Pau',43.30,-.37],['Perpignan',42.70,2.90],['Poitiers',46.58,.34],['Reims',49.26,4.03],['Rennes',48.11,-1.68],['Rouen',49.44,1.10],['Strasbourg',48.57,7.75],['Toulouse',43.60,1.44],['Tours',47.39,.69]];
+let pos=load('pos',{name:'Paris',lat:48.86,lon:2.35,ex:true}),off=load('cal',null),inv=load('inv',true),step=0,dec=0;
+let s=null,heading=null,lastEvt=0,lastHead=0,listening=false,frozen=null,busy=false;
+
+// ---------- Lieu ----------
+$('city').innerHTML='<option value="">Choisir…</option>'+CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');
+function setPos(p){pos=p;save('pos',p);drawPos();segs.forEach(b=>b.disabled=false)}
+function drawPos(){
+  dec=declination(pos.lat,pos.lon,Date.now());
+  $('where').textContent=pos.ex?'':'Lieu : '+pos.name+'. Appuie sur Suivant.';$('next').disabled=!!pos.ex&&step===0;
+  $('lat').value=fr(pos.lat,4).replace('−','-');$('lon').value=fr(pos.lon,4).replace('−','-');
+  drawAxis();drawPolaris();
+}
+$('city').onchange=e=>{const c=CITIES[e.target.value];if(c){setPos({name:c[0],lat:c[1],lon:c[2]})}};
+$('setPos').onclick=()=>{
+  const la=parseCoord($('lat').value),lo=parseCoord($('lon').value);
+  if(!(la>=1&&la<=85)||!(Math.abs(lo)<=180)){$('where').textContent='Coordonnées non comprises. Exemple : 48,86 et 2,35. La latitude doit être entre 1 et 85° nord.';return}
+  setPos({name:'coordonnées saisies',lat:la,lon:lo})};
+if(inFrame||!navigator.geolocation)$('gps').hidden=true;
+$('gps').onclick=()=>{$('where').textContent='Recherche de la position…';
+  navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;
+    if(c.latitude<1||c.latitude>85){$('where').textContent='Cette version ne gère que l’hémisphère nord, entre 1 et 85°.';return}
+    setPos({name:'position du téléphone',lat:c.latitude,lon:c.longitude})},
+    e=>{$('where').textContent=e.code===1?'Accès à la position refusé. Autorise-le dans Chrome, ou choisis une ville.':'Position introuvable. Choisis une ville, cela suffit.'},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:600000})};
+$('lum').value=load('lum',100);
+const lum=()=>$('veil').style.opacity=1-$('lum').value/100;$('lum').oninput=()=>{lum();save('lum',+$('lum').value)};lum();
+
+// ---------- Capteurs ----------
+const K=.12;
+function feed(e,abs){
+  if(e.beta==null||e.gamma==null)return;
+  const now=performance.now();
+  if(!abs&&now-lastHead<1000)return;           // l'événement absolu suffit
+  const v=axes(e.alpha||0,e.beta,e.gamma);
+  if(!s||now-lastEvt>1000)s={...v};else for(const k of ['u','x','z'])s[k]+=K*(v[k]-s[k]);
+  if(abs&&e.alpha!=null){
+    if(!heading||now-lastHead>1000)heading={e:v.e,n:v.n};else{heading.e+=K*(v.e-heading.e);heading.n+=K*(v.n-heading.n)}
+    lastHead=now}
+  if(!lastEvt)$('warn').hidden=true;
+  lastEvt=now;if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawLevel();drawAxis()});
+}
+let raf=0;
+const onAbs=e=>feed(e,true),onRel=e=>feed(e,e.absolute===true);
+function listen(){if(listening)return;listening=true;addEventListener('deviceorientationabsolute',onAbs);addEventListener('deviceorientation',onRel)}
+async function start(){
+  $('warn').hidden=true;
+  try{if(window.claude){const p=await window.claude.use('permissions');if(p)await p.request(['motion'])}}catch{}
+  try{if(window.DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission()}catch{}
+  listen();
+  setTimeout(()=>{if(!s){$('warn').hidden=false;$('warnT').textContent=inFrame?
+    'Aucun capteur ne répond. Dans l’appli Claude, ils sont bloqués : ouvre cette page dans Chrome sur le téléphone, puis autorise le mouvement.':
+    'Aucun capteur ne répond. Ouvre la page dans Chrome sur le téléphone et autorise les capteurs de mouvement dans les réglages du site.'}},1800);
+  try{await navigator.wakeLock?.request('screen')}catch{}
+}
+$('retry').onclick=start;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&s)navigator.wakeLock?.request('screen').catch(()=>{})});
+const asin=v=>Math.asin(Math.max(-1,Math.min(1,v)))/D;
+const read=()=>({x:asin(s.x)-(off?.x||0),y:asin(s.u)-(off?.y||0),rx:asin(s.x),ry:asin(s.u),
+  az:heading&&performance.now()-lastHead<1500?wrap(Math.atan2(heading.e,heading.n)/D+dec):null});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// 1 s pour laisser le téléphone se calmer, puis moyenne sur 3 s
+async function average(show){
+  busy=true;for(const b of ['cal','meas'])$(b).disabled=true;
+  try{
+    for(let i=4;i>3;i--){show(i);await wait(1000)}
+    let r={rx:0,ry:0,e:0,n:0,h:0,k:0},lo=99,hi=-99;
+    for(let i=0;i<60;i++){if(i%20===0)show(3-i/20);await wait(50);
+      if(!s||performance.now()-lastEvt>1500)return null;
+      const q=read();r.rx+=q.rx;r.ry+=q.ry;r.k++;lo=Math.min(lo,q.ry);hi=Math.max(hi,q.ry);
+      if(q.az!=null){r.e+=Math.sin(q.az*D);r.n+=Math.cos(q.az*D);r.h++}}
+    return{rx:r.rx/r.k,ry:r.ry/r.k,az:r.h>30?Math.atan2(r.e,r.n)/D:null,moved:hi-lo>.6};
+  }finally{busy=false;for(const b of ['cal','meas'])$(b).disabled=false}
+}
+
+// ---------- Niveau ----------
+function drawLevel(){
+  if(!s){$('lvSay').textContent='Capteurs en attente…';return}
+  if(s.z<0){$('lvSay').textContent='Tourne l’écran vers le ciel';return}
+  const q=read(),t=Math.hypot(q.x,q.y),a=(screen.orientation?.angle||0)*D,k=Math.min(1,5/(t||1))*20;
+  const x=q.x*Math.cos(a)-q.y*Math.sin(a),y=q.x*Math.sin(a)+q.y*Math.cos(a);   // repère de l'écran
+  $('bub').setAttribute('cx',x*k);$('bub').setAttribute('cy',-y*k);
+  // côté à relever = côté bas, à l'opposé de la bulle
+  $('lvSay').textContent=t<.3?'C’est bon':'Relève '+(Math.abs(x)>Math.abs(y)?(x>0?'à gauche':'à droite'):(y>0?'vers toi':'au fond'));
+}
+let first=null;
+function drawCal(m){
+  $('calMsg').textContent=m||(off?'Étalonné : correction de '+fr(off.y,2)+'° en longueur et '+fr(off.x,2)+'° en largeur.':'Pas encore étalonné.');
+  $('cal').textContent=first?'Mesurer la position retournée':off?'Refaire l’étalonnage':'Commencer l’étalonnage';$('calX').hidden=!off&&!first;
+  $('calX').textContent=first?'Annuler':'Effacer l’étalonnage';
+}
+$('cal').onclick=async()=>{
+  if(!s)return drawCal('Les capteurs ne répondent pas encore.');
+  const r=await average(n=>drawCal('Ne touche plus le téléphone… '+n));
+  if(!r)return drawCal('Les capteurs se sont arrêtés. Recommence cette mesure.');
+  if(r.moved)return drawCal('Le téléphone a bougé. Recommence cette mesure.');
+  if(Math.hypot(r.rx,r.ry)>10)return drawCal('Surface trop penchée. Pose le téléphone à plat, à moins de 10°.');
+  if(!first){first=r;return drawCal('Première mesure prise. Sans changer d’endroit, tourne le téléphone d’un demi-tour à plat, puis mesure.')}
+  const o={x:(first.rx+r.rx)/2,y:(first.ry+r.ry)/2};first=null;
+  if(Math.hypot(o.x,o.y)>6)return drawCal('Résultat incohérent : le demi-tour n’était pas exact. Recommence.');
+  off=o;save('cal',o);frozen=null;drawCal();drawLevel();drawAxis()};
+$('calX').onclick=()=>{if(first)first=null;else{off=null;save('cal',null);frozen=null}drawCal();drawLevel();drawAxis()};
+
+// ---------- Hauteur et azimut ----------
+const OK='<circle r="78" fill="#e0321f"/><path d="M-38 2L-10 30L40-26" fill="none" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>';
+const arrow=g=>`<path transform="rotate(${g})" d="M0-95L80-10H35V90H-35V-10H-80Z" fill="#e0321f"/>`;
+const WAIT='<circle r="78" fill="none" stroke="#6b1610" stroke-width="6" stroke-dasharray="14 12"/>';
+let okAlt=false,okAz=false;
+function show(g,say,sub,pic,t,u){$(g).innerHTML=pic;$(say).textContent=t;$(sub).textContent=u}
+function drawAxis(){
+  $('meas').textContent=frozen?'Reprendre en direct':'Mesurer (4 s)';
+  if(busy&&step===2)return;
+  if(!s){for(const [g,a,b] of [['gAlt','alSay','alSub'],['gAz','azSay','azSub']])show(g,a,b,WAIT,'Capteurs en attente…','');return}
+  const q=read(),alt=frozen?frozen.alt:q.y,da=alt-pos.lat;
+  // seuils à deux niveaux : l'affichage ne clignote pas à la limite
+  okAlt=Math.abs(da)<(okAlt?.5:.3);
+  const sub=(frozen?'Mesure : ':'')+'Axe à '+fr(alt)+'°, il faut '+fr(pos.lat)+'°';
+  if(alt<-10)show('gAlt','alSay','alSub',WAIT,'Retourne le téléphone','Le haut du téléphone doit viser le ciel.');
+  else if(okAlt)show('gAlt','alSay','alSub',OK,'C’est bon',sub);
+  else show('gAlt','alSay','alSub',arrow(da<0?0:180),(da<0?'Monte de ':'Descends de ')+fr(Math.abs(da))+'°',sub);
+  if(q.az==null)return show('gAz','azSay','azSub',WAIT,'Pas de boussole ici','Vise l’étoile Polaire à l’œil, dans l’axe du tube, puis appuie sur Suivant.');
+  okAz=Math.abs(q.az)<(okAz?3:2);
+  if(okAz)show('gAz','azSay','azSub',OK,'C’est bon','La boussole dégrossit. La Polaire affinera.');
+  else show('gAz','azSay','azSub',arrow(q.az>0?-90:90),'Tourne de '+fr(Math.abs(q.az),0)+'°',q.az>0?'Vers la gauche, à l’ouest':'Vers la droite, à l’est');
+}
+$('meas').onclick=async()=>{
+  if(frozen){frozen=null;return drawAxis()}
+  if(!s)return;
+  const r=await average(n=>$('alSay').textContent='Ne touche plus à rien… '+n);
+  if(!r){$('alSay').textContent='Les capteurs se sont arrêtés, recommence';return}
+  if(r.moved){$('alSay').textContent='Ça a bougé, recommence';busy=true;await wait(1800);busy=false;return drawAxis()}
+  frozen={alt:r.ry-(off?.y||0)};drawAxis()};
+
+// ---------- Polaire ----------
+function drawPolaris(){
+  const now=new Date(),p=polaris(pos.lon,now.getTime()),a=clockAngle(p.ha,inv),pt=(r,g)=>[r*Math.sin(g*D),-r*Math.cos(g*D)].map(v=>v.toFixed(1));
+  let o='<circle r="88" fill="#1c0403" stroke="#ff5142" stroke-width="2"/><path d="M-88 0H88M0-88V88" stroke="#6b1610" stroke-width="1.5"/>';
+  for(let h=1;h<=12;h++){const g=h*30,[x,y]=pt(108,g),A=pt(82,g),B=pt(94,g);o+=`<path d="M${A}L${B}" stroke="#ff5142" stroke-width="2"/><text x="${x}" y="${+y+5}">${h}</text>`}
+  const [x,y]=pt(88,a);
+  $('ret').innerHTML=o+`<path d="M0 0L${x} ${y}" stroke="#e0321f" stroke-width="2"/><circle cx="${x}" cy="${y}" r="10" fill="#ff5142" stroke="#000" stroke-width="3"/>`;
+  let min=Math.round(a*2)%720,h=Math.floor(min/60)||12;
+  const hm=now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  $('poSay').textContent='À '+h+' h '+String(min%60).padStart(2,'0');
+  $('poTxt').textContent='Comme l’aiguille des heures. Calculé pour '+hm+'.';
+  $('inv').textContent=inv?'Mon image est à l’endroit':'Revenir à l’image inversée';
+}
+$('inv').onclick=()=>{inv=!inv;save('inv',inv);drawPolaris()};
+setInterval(drawPolaris,10000);
+
+// ---------- Navigation ----------
+const NAMES=['Lieu','Niveau','Hauteur','Nord','Polaire'];
+$('bar').innerHTML=NAMES.map((n,i)=>`<button aria-label="Étape ${i+1} : ${n}"></button>`).join('');
+const segs=[...$('bar').children];
+function go(i){
+  if(step===2&&i!==2)frozen=null;
+  step=i;save('step',{i,t:Date.now()});
+  segs.forEach((b,j)=>{b.className=j<=i?'ok':'';b.disabled=!!pos.ex&&j>0;j===i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');$('s'+j).hidden=j!==i});
+  $('back').disabled=i===0;$('next').textContent=i===4?'Terminé':'Suivant';$('next').disabled=!!pos.ex&&i===0;
+  document.querySelector('main').scrollTop=0;if(i===0||s)$('warn').hidden=true;drawLevel();drawAxis()}
+// l'appui sur un bouton sert aussi à demander l'accès aux capteurs
+const move=i=>{go(i);if(i>0&&i<4&&!s)start()};
+segs.forEach((b,i)=>b.onclick=()=>move(i));
+$('next').onclick=()=>move((step+1)%5);$('back').onclick=()=>move(Math.max(0,step-1));
+drawPos();drawCal();
+// Autoriser les capteurs recharge parfois la page : on reprend à la même étape pendant 2 h
+const last=load('step',null);
+go(!pos.ex&&last&&Date.now()-last.t<72e5?last.i:0);if(step>0)listen();
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({lat:$('lat').value,lon:$('lon').value}));
+hot?.ready?.(d=>{if(d&&d.lat!=null){$('lat').value=d.lat;$('lon').value=d.lon}});
+// Hors ligne et installation : seulement hébergé en direct (HTTPS), pas dans un cadre
+if(!inFrame&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
+  const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);
+  navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script></body></html>
