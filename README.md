@@ -2,12 +2,15 @@
 
 Page web qui aide à mettre en station une monture équatoriale avec un téléphone Android. Rouge sur noir, gros boutons, utilisable hors ligne.
 
-Page : https://julienrat.github.io/pointage-equatorial/ (une fois GitHub Pages activé)
+Page : https://julienrat.github.io/pointage-equatorial/
 
-1. **Lieu** : GPS, ville ou coordonnées. Donne la hauteur de l'axe et la déclinaison magnétique.
-2. **Niveau** : bulle pour le trépied, étalonnage du téléphone par demi-tour.
-3. **Axe** : hauteur (inclinomètre) et azimut approximatif (boussole).
-4. **Polaire** : position de l'étoile sur le cadran du viseur polaire.
+Cinq étapes, une action par écran :
+
+1. **Lieu** : position du téléphone, ville ou coordonnées. Gardé en mémoire.
+2. **Niveau** : bulle pour le trépied, étalonnage du téléphone en option.
+3. **Hauteur** : une flèche dit de monter ou de descendre l'axe.
+4. **Nord** : une flèche dit de quel côté tourner la monture (boussole).
+5. **Polaire** : position de l'étoile sur le cadran du viseur polaire.
 
 ## Hors ligne
 
